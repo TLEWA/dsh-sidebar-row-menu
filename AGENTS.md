@@ -88,10 +88,10 @@ npm pack                # prepack 会构建 + check，产出 .tgz
    npm test
    ```
 
-4. 按 `.github/PULL_REQUEST_TEMPLATE.md` 勾选；等 `ci / ci-ok` 全绿后由维护者合并。
+4. 按 `.github/PULL_REQUEST_TEMPLATE.md` 勾选；必须由维护者对当前提交作真实审阅、批准；`ci / ci-ok` 与 `pr-guard / guard` 均通过且所需标签齐全后，默认由维护者合并。
 5. 修改 `.github/workflows/**`、`.github/PULL_REQUEST_TEMPLATE.md`、`AGENTS.md` 或
-   `ci.config.json` 属于 CI 变更，PR 必须加 `ci-change` 标签；`human-approved` 只能由人加，
-   模型不得自行添加。
+   `ci.config.json` 属于 CI 变更，PR 必须加 `ci-change` 标签；`human-approved` 仍须体现维护者的真实批准。
+   只有本仓在 `main` 生效的规则与当前采用的中心 `@v1` [流程](https://github.com/TLEWA/dsh-plugin-ci/blob/v1/PROCESS.md) 均允许，维护者才可就指定 PR、完整 head SHA 和具体操作分别授权代理代加指定标签或合并；代理不代作审阅或批准，不绕过任何检查。迁移本条规则的 PR 依提交前已生效的规则处理，仍由维护者亲自加所需标签并合并。
 6. 模型不得执行 `npm publish`，不得自行改版本号。发布只走 `release.yml` 的 tag 流程。
 
 ## 发布
@@ -99,7 +99,8 @@ npm pack                # prepack 会构建 + check，产出 .tgz
 1. 升 `package.json` 版本，CHANGELOG 按现有双语格式加一节；
 2. `npm test` / `npm run check` 全绿；
 3. 在真实 DSH GUI 里用 CDP 验证受影响的菜单（右键、权限切换、删除确认、设置页）；
-4. 打 tag（`vX.Y.Z`）由 release workflow 打包发布；`lib/client.js` 必须已被构建并提交。
+4. 默认由维护者打 tag（`vX.Y.Z`）触发 `release.yml` 打包发布；`lib/client.js` 必须已被构建并提交。
+   只有当前生效的中心流程与本仓规则均允许，且维护者在合并后另外明确授权指定仓库、版本、tag 和完整 `main` SHA 时，才可委托代理创建该 tag。
 
 <!-- dsh-review-policy:v1:start -->
 ## Code Review Rules

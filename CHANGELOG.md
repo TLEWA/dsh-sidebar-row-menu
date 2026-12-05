@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 目录的「打开方式」应用列表请求超过 8 秒后结束加载，保留上次列表；再次打开时按现有退避规则重试。文件关联列表不受影响。
+
 - 清理：删除误提交的 `libs/`（asar 解包探针与 GraphQL/PR 草稿，属上一轮审计的本地临时文件），
   并在 `.gitignore` 里忽略该目录，避免 `git add -A` 再次把它们带进仓库。仅删文件，不影响运行时代码。
 - 文档：修正 `src/client/host-version.js` 的版本探测注释。读不到 `__DSH_BOOT__.release.version`

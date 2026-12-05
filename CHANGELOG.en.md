@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Directory “Open with” ends a stalled app-list request after eight seconds, retains the previous catalog, and retries on reopening after the existing backoff. File associations are unchanged.
+
 - Cleanup: removed the accidentally committed `libs/` directory (asar probe scripts plus GraphQL/PR
   drafts left over from a previous audit) and ignored it in `.gitignore` so `git add -A` cannot sweep
   it in again. No runtime code touched.

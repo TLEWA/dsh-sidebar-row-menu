@@ -2601,3 +2601,69 @@ test('clicking a tucked header row clicks the original hidden button', () => {
   assert.deepEqual(selected, ['copy'], 'host items still go through the host onSelect');
 });
 
+
+for (const stalledPart of ['request', 'body']) {
+  test(`directory app-list deadline preserves the cache if the ${stalledPart} stalls`, async () => {
+    const raw = readFileSync(new URL('../src/client/store/apps.js', import.meta.url), 'utf8');
+    const source = raw.replace(/^import .*;\n/gm, '').replace(/export \{[\s\S]*\};\s*$/, '');
+    let now = 70000;
+    let state = { status: 'ready', ids: ['old'], at: 0 };
+    let nextTimer = 0;
+    const timers = new Map();
+    const calls = [];
+    const vmContext = {
+      APPS_ROUTE: '/apps', OPEN_ROUTE: '/open', AbortController,
+      Date: class extends Date { static now() { return now; } },
+      createStore: () => ({ snapshot: () => state, publish: (next) => { state = next; } }),
+      window: {
+        setTimeout(fn, ms) { const id = ++nextTimer; timers.set(id, { fn, ms }); return id; },
+        clearTimeout(id) { timers.delete(id); },
+      },
+      fetch(_path, { signal }) {
+        return new Promise((resolve, reject) => calls.push({ resolve, reject, signal }));
+      },
+    };
+    const api = vm.runInNewContext(source + '\n({ ensureApps })', vmContext);
+    const settle = () => new Promise((done) => setImmediate(done));
+    const success = (apps) => ({ ok: true, json: async () => ({ apps }) });
+
+    api.ensureApps();
+    api.ensureApps();
+    await settle();
+    assert.equal(calls.length, 1);
+    assert.equal(state.status, 'loading');
+    let finishBody;
+    if (stalledPart === 'body') {
+      calls[0].resolve({ ok: true, json: () => new Promise((resolve) => { finishBody = resolve; }) });
+      await settle();
+      assert.equal(typeof finishBody, 'function');
+    }
+    const [timeout] = timers.values();
+    assert.equal(timeout.ms, 8000);
+    now += 8000;
+    timeout.fn();
+    await settle();
+    assert.equal(state.status, 'error');
+    assert.deepEqual(Array.from(state.ids), ['old']);
+    assert.equal(calls[0].signal.aborted, true);
+    assert.equal(timers.size, 0);
+
+    now += 9999;
+    api.ensureApps();
+    await settle();
+    assert.equal(calls.length, 1);
+    now++;
+    api.ensureApps();
+    await settle();
+    assert.equal(calls.length, 2);
+    calls[1].resolve(success(['new', 'new']));
+    await settle();
+    assert.deepEqual(Array.from(state.ids), ['new']);
+    assert.equal(state.status, 'ready');
+    assert.equal(timers.size, 0);
+    if (finishBody) finishBody({ apps: ['stale'] });
+    else calls[0].resolve(success(['stale']));
+    await settle();
+    assert.deepEqual(Array.from(state.ids), ['new']);
+  });
+}

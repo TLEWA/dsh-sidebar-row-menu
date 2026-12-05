@@ -1,6 +1,7 @@
 import { APPS_ROUTE, OPEN_ROUTE } from '../constants.js';
 import { createStore } from '../lib/create-store.js';
 
+const LIST_TIMEOUT_MS = 8000;
 const appsStore = createStore({ status: 'idle', ids: [], at: 0 });
 
 function publishApps(next) {
@@ -33,19 +34,34 @@ function ensureApps() {
   if (state.status === 'error' && now - state.at < 10000) return;
   const previous = state.ids;
   publishApps({ status: 'loading', ids: previous, at: now });
-  fetch(APPS_ROUTE, { headers: { accept: 'application/json' } })
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = window.setTimeout(() => {
+      reject(new Error('Open-with app list timed out'));
+      controller?.abort();
+    }, LIST_TIMEOUT_MS);
+  });
+  const request = Promise.resolve()
+    .then(() => fetch(APPS_ROUTE, {
+      headers: { accept: 'application/json' },
+      ...(controller ? { signal: controller.signal } : {}),
+    }))
     .then((response) => {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return response.json();
-    })
+    });
+  // Race parsing too; an abandoned response must not replace results of a later request.
+  Promise.race([request, deadline])
     .then((payload) => {
       const ids = Array.isArray(payload?.apps)
         ? payload.apps.filter((id) => typeof id === 'string' && id !== '')
         : [];
       publishApps({ status: 'ready', ids: [...new Set(ids)], at: Date.now() });
     })
-    // 失败时保留上一次拿到的应用列表：一次网络抖动不该让菜单项整体消失。
-    .catch(() => publishApps({ status: 'error', ids: previous, at: Date.now() }));
+    // 保留上次的应用列表，复用现有失败退避。
+    .catch(() => publishApps({ status: 'error', ids: previous, at: Date.now() }))
+    .finally(() => window.clearTimeout(timer));
 }
 
 function openApplication(appId, path) {

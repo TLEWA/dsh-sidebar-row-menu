@@ -97,6 +97,8 @@ The entries added by this plugin:
 | Delete session | On archived sessions by default; permanently deletes that one session and its transcript after confirmation. Enable "Allow deleting unarchived sessions" in Settings to show it on unarchived rows too |
 | Delete all archived sessions | Only on archived sessions; permanently deletes every archived session and its transcript after confirmation. More than 500 archived sessions are sent in batches instead of failing on the per-request limit |
 
+A stalled directory app list stops loading after eight seconds and retains the previous catalog. Reopen after the ten-second backoff to retry; file associations follow their separate loading rules.
+
 The "Open with" catalog comes from DSH's built-in `open-in-app` routes, so it is the
 same source DSH itself uses; labels and icons are rendered by this plugin, each app
 can be hidden in Settings, and frequently used apps can be pinned to the top level.
